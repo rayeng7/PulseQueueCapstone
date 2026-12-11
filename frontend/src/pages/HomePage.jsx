@@ -1,16 +1,35 @@
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, ArrowRight, Building2 } from 'lucide-react';
 
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 export default function HomePage() {
   const [clinics, setClinics] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/clinics')
-      .then((res) => res.json())
-      .then((data) => setClinics(Array.isArray(data) ? data : []))
-      .finally(() => setLoading(false));
+    const loadClinics = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/clinics`);
+
+        if (!res.ok) {
+          throw new Error('Could not load available clinics.');
+        }
+
+        const data = await res.json();
+        setClinics(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error('Error loading clinics:', err);
+        setError('Unable to load clinics. Please try again later.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadClinics();
   }, []);
 
   return (
@@ -36,6 +55,10 @@ export default function HomePage() {
 
       {loading ? (
         <p className="text-slate-500">Loading clinics...</p>
+      ) : error ? (
+        <div className="bg-white p-8 rounded-xl border border-slate-200 text-center">
+          <p className="text-red-600">{error}</p>
+        </div>
       ) : clinics.length === 0 ? (
         <div className="bg-white p-8 rounded-xl border border-slate-200 text-center">
           <p className="text-slate-600 mb-4">No clinics registered yet.</p>
@@ -68,8 +91,13 @@ export default function HomePage() {
                     <Clock className="w-3.5 h-3.5" /> ~{clinic.avg_consult_min}m / visit
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 mb-1">{clinic.name}</h3>
-                <p className="text-xs text-slate-400 mb-6">/clinic/{clinic.slug}</p>
+
+                <h3 className="text-lg font-bold text-slate-900 mb-1">
+                  {clinic.name}
+                </h3>
+                <p className="text-xs text-slate-400 mb-6">
+                  /clinic/{clinic.slug}
+                </p>
               </div>
 
               <Link
@@ -86,3 +114,4 @@ export default function HomePage() {
     </div>
   );
 }
+
