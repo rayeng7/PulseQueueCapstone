@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 export default function StaffDashboardPage() {
   const { user } = useAuth();
   const [clinic, setClinic] = useState(null);
@@ -29,8 +31,8 @@ export default function StaffDashboardPage() {
 
   const loadData = async () => {
     const [clinicRes, queueRes] = await Promise.all([
-      fetch('/api/clinics/manage/details', { credentials: 'include' }),
-      fetch('/api/queue/manage/active', { credentials: 'include' }),
+      fetch(`${API_URL}/api/clinics/manage/details`, { credentials: 'include' }),
+      fetch(`${API_URL}/api/queue/manage/active`, { credentials: 'include' }),
     ]);
     if (clinicRes.ok) setClinic(await clinicRes.json());
     if (queueRes.ok) setQueue(await queueRes.json());
@@ -42,7 +44,7 @@ export default function StaffDashboardPage() {
 
   useEffect(() => {
     if (!user?.clinicId) return;
-    const socket = io('/', { withCredentials: true });
+    const socket = io(API_URL || undefined, { withCredentials: true });
     socket.emit('join_clinic_room', user.clinicId);
 
     socket.on('queue_updated', (updatedQueue) => {
@@ -57,7 +59,7 @@ export default function StaffDashboardPage() {
   }, [user?.clinicId]);
 
   const handleCallNext = async () => {
-    const res = await fetch('/api/queue/manage/call-next', {
+    const res = await fetch(`${API_URL}/api/queue/manage/call-next`, {
       method: 'POST',
       credentials: 'include',
     });
@@ -68,7 +70,7 @@ export default function StaffDashboardPage() {
   };
 
   const handleStatusChange = async (entryId, status) => {
-    await fetch(`/api/queue/manage/${entryId}/status`, {
+    await fetch(`${API_URL}/api/queue/manage/${entryId}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -77,7 +79,7 @@ export default function StaffDashboardPage() {
   };
 
   const handlePrioritize = async (entryId) => {
-    await fetch(`/api/queue/manage/${entryId}/prioritize`, {
+    await fetch(`${API_URL}/api/queue/manage/${entryId}/prioritize`, {
       method: 'PATCH',
       credentials: 'include',
     });
@@ -85,7 +87,7 @@ export default function StaffDashboardPage() {
 
   const handleToggleOpen = async () => {
     if (!clinic) return;
-    await fetch('/api/clinics/manage/settings', {
+    await fetch(`${API_URL}/api/clinics/manage/settings`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -96,7 +98,7 @@ export default function StaffDashboardPage() {
   const handleAddStaff = async (e) => {
     e.preventDefault();
     setStaffMsg('');
-    const res = await fetch('/api/auth/staff', {
+    const res = await fetch(`${API_URL}/api/auth/staff`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',

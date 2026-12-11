@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { BellRing, Clock, CheckCircle2, XCircle } from 'lucide-react';
 
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 export default function TicketTrackerPage() {
   const { entryId } = useParams();
   const navigate = useNavigate();
@@ -12,7 +14,7 @@ export default function TicketTrackerPage() {
 
   const fetchTicket = async () => {
     try {
-      const res = await fetch(`/api/queue/ticket/${entryId}`);
+      const res = await fetch(`${API_URL}/api/queue/ticket/${entryId}`);
       if (!res.ok) return;
       const data = await res.json();
       setTicket(data.entry);
@@ -31,7 +33,7 @@ export default function TicketTrackerPage() {
   useEffect(() => {
     if (!ticket?.clinic_id?._id) return;
 
-    const socket = io('/', { withCredentials: true });
+    const socket = io(API_URL || undefined, { withCredentials: true });
     socket.emit('join_clinic_room', ticket.clinic_id._id);
     socket.emit('join_ticket_room', entryId);
 
@@ -54,7 +56,7 @@ export default function TicketTrackerPage() {
   const handleLeaveQueue = async () => {
     const guest_token = localStorage.getItem(`pq_token_${entryId}`);
     if (!guest_token) return alert('Guest session token missing.');
-    await fetch(`/api/queue/ticket/${entryId}/leave`, {
+    await fetch(`${API_URL}/api/queue/ticket/${entryId}/leave`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ guest_token }),
